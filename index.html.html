@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>GL Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #080810;
+  --s1:     #0F0F1C;
+  --s2:     #151525;
+  --bd:     #1E1E32;
+  --bd2:    #282840;
+  --acc:    #FF8C00;
+  --acc2:   #FF3355;
+  --ok:     #00D97E;
+  --warn:   #FFD600;
+  --txt:    #F0F0F8;
+  --muted:  #60607A;
+  --dim:    #1A1A2E;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--txt);
+  font-family:'Inter',sans-serif;
+  max-width:430px;margin:0 auto;
+  display:flex;flex-direction:column;
+  height:100vh;
+}
+
+/* ── ONBOARDING ── */
+#ob{
+  position:fixed;inset:0;background:var(--bg);z-index:999;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:32px 28px;text-align:center;
+  max-width:430px;margin:0 auto;
+}
+#ob.gone{display:none}
+.ob-ring{
+  width:110px;height:110px;border-radius:30px;
+  background:linear-gradient(135deg,rgba(255,140,0,.15),rgba(255,140,0,.03));
+  border:1px solid rgba(255,140,0,.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:50px;margin-bottom:28px;
+}
+.ob-title{font-family:'Rajdhani',sans-serif;font-size:34px;font-weight:700;margin-bottom:8px}
+.ob-title b{color:var(--acc)}
+.ob-sub{font-size:14px;color:var(--muted);line-height:1.6;max-width:260px;margin-bottom:32px}
+
+/* Model picker */
+.ob-list{width:100%;max-height:40vh;overflow-y:auto;margin-bottom:16px;scrollbar-width:none}
+.ob-list::-webkit-scrollbar{display:none}
+.ob-chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:12px;scrollbar-width:none;padding-bottom:2px}
+.ob-chips::-webkit-scrollbar{display:none}
+.ob-chip{
+  flex-shrink:0;font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:600;
+  padding:5px 14px;border-radius:20px;border:1px solid var(--bd);
+  color:var(--muted);cursor:pointer;transition:.15s;letter-spacing:.05em
+}
+.ob-chip.on{border-color:var(--acc);color:var(--acc);background:rgba(255,140,0,.08)}
+.ob-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:12px;border:1px solid var(--bd);
+  margin-bottom:7px;cursor:pointer;transition:.15s;
+  background:var(--s1);text-align:left;
+}
+.ob-item.on{border-color:var(--acc);background:rgba(255,140,0,.06)}
+.ob-item.incompat{opacity:.35;cursor:not-allowed}
+.ob-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ob-iname{font-size:14px;font-weight:600;margin-bottom:2px}
+.ob-imeta{font-size:11px;color:var(--muted)}
+.ob-icheck{
+  width:20px;height:20px;border-radius:50%;border:2px solid var(--bd);
+  margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;transition:.15s
+}
+.ob-item.on .ob-icheck{background:var(--acc);border-color:var(--acc);color:#000}
+
+.ob-btn{
+  width:100%;padding:15px;border-radius:14px;border:none;
+  font-family:'Inter',sans-serif;font-size:15px;font-weight:600;
+  cursor:pointer;transition:.15s;
+}
+.ob-btn-p{background:var(--acc);color:#000}
+.ob-btn-p:disabled{background:var(--dim);color:var(--muted);cursor:not-allowed}
+.ob-btn-s{background:transparent;color:var(--muted);font-size:13px;margin-top:8px}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 0;flex-shrink:0;
+}
+.hdr-logo{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+.hdr-logo b{color:var(--acc)}
+.ble-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 14px;border-radius:20px;
+  border:1px solid var(--bd);background:var(--s1);
+  font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:600;
+  color:var(--muted);cursor:pointer;transition:.2s;letter-spacing:.05em
+}
+.ble-pill.on{border-color:var(--ok);color:var(--ok)}
+.ble-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.ble-pill.on .ble-dot{animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── MAIN SCROLL ── */
+.main{flex:1;overflow-y:auto;padding:0 16px 100px;scrollbar-width:none}
+.main::-webkit-scrollbar{display:none}
+
+/* ── HERO ── */
+.hero{
+  display:flex;flex-direction:column;align-items:center;
+  padding:24px 0 8px;
+}
+.pulse-ring{
+  position:relative;width:180px;height:180px;
+  display:flex;align-items:center;justify-content:center;
+}
+.pulse-ring svg{position:absolute;top:0;left:0;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--dim);stroke-width:6}
+.ring-arc{
+  fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;
+  stroke-dasharray:502;stroke-dashoffset:502;
+  transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1),stroke .3s;
+  filter:drop-shadow(0 0 5px var(--acc));
+}
+.ring-inner{text-align:center;z-index:1}
+.spd-num{
+  font-family:'Rajdhani',sans-serif;font-size:58px;font-weight:700;
+  line-height:1;letter-spacing:-2px;
+}
+.spd-unit{font-size:11px;color:var(--muted);letter-spacing:.15em;text-transform:uppercase}
+.hero-status{
+  margin-top:14px;font-size:12px;color:var(--muted);
+  font-family:'Rajdhani',sans-serif;letter-spacing:.1em;text-transform:uppercase
+}
+
+/* ── STAT ROW ── */
+.stat-row{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+  margin:12px 0 6px;
+}
+.stat{
+  background:var(--s1);border:1px solid var(--bd);border-radius:12px;
+  padding:12px;text-align:center;
+}
+.stat-v{
+  font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;
+  color:var(--txt);margin-bottom:3px;
+}
+.stat-l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+
+/* ── SECTION CARDS ── */
+.card{
+  background:var(--s1);border:1px solid var(--bd);border-radius:16px;
+  margin-bottom:10px;overflow:hidden;
+}
+.card-hdr{
+  display:flex;align-items:center;gap:12px;
+  padding:16px;cursor:pointer;user-select:none;
+}
+.card-hdr-icon{font-size:20px;flex-shrink:0}
+.card-hdr-txt{flex:1}
+.card-hdr-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.card-hdr-sub{font-size:11px;color:var(--muted)}
+.card-arrow{
+  font-size:14px;color:var(--muted);transition:transform .2s;flex-shrink:0
+}
+.card.open .card-arrow{transform:rotate(90deg)}
+.card-body{
+  max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1);
+}
+.card.open .card-body{max-height:900px}
+.card-inner{padding:0 16px 16px}
+
+/* ── SPEED SECTION ── */
+.lim-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.lim-label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.lim-val{font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;color:var(--acc)}
+.lim-unit{font-size:12px;color:var(--muted);margin-left:3px}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:4px;border-radius:2px;
+  background:var(--dim);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  background:var(--acc);box-shadow:0 0 8px var(--acc));cursor:pointer;
+}
+.range-note{font-size:10px;color:var(--muted);text-align:center;margin-top:6px}
+.em-bar{
+  display:none;margin-top:10px;padding:10px 12px;
+  border-radius:10px;border:1px solid var(--acc2);
+  background:rgba(255,51,85,.08);
+  font-size:11px;color:var(--acc2);font-weight:600;
+}
+.em-bar.show{display:block}
+
+/* ── MODES ── */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.mode-btn{
+  padding:14px 10px;border-radius:12px;
+  border:1px solid var(--bd);background:var(--s2);
+  cursor:pointer;transition:.15s;text-align:center;
+}
+.mode-btn.on{border-color:var(--mode-c);background:rgba(var(--mode-r),var(--mode-g),var(--mode-b),.08)}
+.mode-icon{font-size:22px;margin-bottom:6px}
+.mode-name{font-size:13px;font-weight:600;margin-bottom:2px}
+.mode-kmh{font-family:'Rajdhani',sans-serif;font-size:12px;color:var(--muted)}
+.mode-btn.on .mode-kmh{color:var(--mode-c)}
+
+/* ── TEMP ── */
+.temp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.temp-item{background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.temp-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);margin-bottom:8px}
+.temp-num{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700}
+.temp-bar-wrap{height:3px;background:var(--dim);border-radius:2px;margin-top:8px}
+.temp-bar-fill{height:100%;border-radius:2px;transition:width .4s,background .3s}
+.temp-flag{font-size:9px;font-family:'Rajdhani',sans-serif;margin-top:4px;letter-spacing:.05em}
+
+/* ── AUTONOMÍA ── */
+.auto-big{
+  text-align:center;padding:12px 0;
+}
+.auto-km{font-family:'Rajdhani',sans-serif;font-size:52px;font-weight:700;color:var(--acc);line-height:1}
+.auto-lbl{font-size:11px;color:var(--muted);margin-top:4px}
+.auto-bar-wrap{height:6px;background:var(--dim);border-radius:3px;margin:10px 0 4px}
+.auto-bar-fill{height:100%;border-radius:3px;transition:width .5s,background .3s}
+.bat-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.bat-label{font-size:11px;color:var(--muted)}
+.bat-val{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--ok)}
+.compare-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.cmp{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px;text-align:center}
+.cmp-spd{font-size:9px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.cmp-km{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700}
+
+/* ── SECURITY ── */
+.sec-big{
+  display:flex;align-items:center;gap:14px;
+  padding:14px;border-radius:14px;border:1px solid var(--bd);
+  background:var(--s2);margin-bottom:10px;cursor:pointer;transition:.2s;
+}
+.sec-big.armed{border-color:var(--ok);background:rgba(0,217,126,.05)}
+.sec-big.alarm{border-color:var(--acc2);animation:alm .7s infinite}
+@keyframes alm{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 4px rgba(255,51,85,.2)}}
+.sec-big-icon{font-size:30px;width:50px;height:50px;background:var(--dim);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-big.armed .sec-big-icon{background:rgba(0,217,126,.1)}
+.sec-big-info{flex:1}
+.sec-big-title{font-size:15px;font-weight:600;margin-bottom:3px}
+.sec-big-sub{font-size:11px;color:var(--muted)}
+.sec-badge{font-size:9px;font-family:'Rajdhani',sans-serif;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--dim);color:var(--muted);letter-spacing:.08em}
+.sec-badge.ok{background:rgba(0,217,126,.12);color:var(--ok)}
+.sec-badge.alarm{background:rgba(255,51,85,.15);color:var(--acc2)}
+
+.row-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--bd);
+}
+.row-toggle:last-child{border-bottom:none}
+.rt-label{font-size:13px;font-weight:500;margin-bottom:2px}
+.rt-sub{font-size:11px;color:var(--muted)}
+.tog{
+  width:42px;height:24px;border-radius:12px;background:var(--dim);
+  position:relative;cursor:pointer;transition:.2s;flex-shrink:0;
+}
+.tog.on{background:var(--acc)}
+.tog::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:18px;height:18px;border-radius:50%;background:#fff;
+  transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3);
+}
+.tog.on::after{transform:translateX(18px)}
+
+/* PIN */
+.pin-screen{
+  position:fixed;inset:0;background:rgba(8,8,16,.97);z-index:200;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  max-width:430px;margin:0 auto;
+}
+.pin-screen.show{display:flex}
+.pin-title-txt{font-size:13px;text-transform:uppercase;letter-spacing:.2em;color:var(--muted)}
+.pin-dots{display:flex;gap:12px}
+.pd{width:13px;height:13px;border-radius:50%;border:2px solid var(--muted);transition:.15s}
+.pd.f{background:var(--acc);border-color:var(--acc);box-shadow:0 0 6px var(--acc)}
+.pd.e{background:var(--acc2);border-color:var(--acc2)}
+.pin-grid{display:grid;grid-template-columns:repeat(3,70px);gap:10px}
+.pb{
+  width:70px;height:70px;border-radius:50%;background:var(--s1);border:1px solid var(--bd);
+  color:var(--txt);font-size:22px;font-weight:600;cursor:pointer;transition:.1s;
+  display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;
+}
+.pb:active{transform:scale(.92);background:var(--dim)}
+.pb.del{font-size:16px;color:var(--muted)}
+.pb.empty{visibility:hidden}
+.pin-cancel{font-size:13px;color:var(--muted);cursor:pointer;padding:10px 24px}
+
+/* ── PROT THRESHOLDS ── */
+.th-row{margin-bottom:14px}
+.th-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.th-name{font-size:12px;font-weight:600}
+.th-vals{font-family:'Rajdhani',sans-serif;font-size:13px}
+.th-warn{color:var(--warn)}
+.th-crit{color:var(--acc2)}
+input[type=range].sm{height:3px;margin-bottom:4px}
+
+/* ── GPS LOG ── */
+.gps-entry{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--bd);font-size:12px;
+}
+.gps-entry:last-child{border-bottom:none}
+.gps-time{font-family:'Rajdhani',sans-serif;font-size:11px;color:var(--muted);width:36px;flex-shrink:0}
+.gps-ev{flex:1;font-weight:500}
+.gps-loc{font-size:10px;color:var(--muted)}
+.gtag{font-size:9px;padding:2px 7px;border-radius:6px;font-family:'Rajdhani',sans-serif;font-weight:700;flex-shrink:0}
+.gtag.ok{background:rgba(0,217,126,.12);color:var(--ok)}
+.gtag.mv{background:rgba(255,214,0,.12);color:var(--warn)}
+.gtag.al{background:rgba(255,51,85,.12);color:var(--acc2)}
+
+/* ── MODEL SELECTOR ── */
+.model-list{max-height:50vh;overflow-y:auto;scrollbar-width:none}
+.model-list::-webkit-scrollbar{display:none}
+.model-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px;border-radius:12px;border:1px solid var(--bd);
+  margin-bottom:7px;cursor:pointer;background:var(--s2);transition:.15s;
+}
+.model-item.on{border-color:var(--acc);background:rgba(255,140,0,.06)}
+.model-item.incompat{opacity:.35;cursor:not-allowed}
+.m-bar{width:3px;height:40px;border-radius:2px;flex-shrink:0}
+.m-name{font-size:13px;font-weight:600;margin-bottom:2px}
+.m-meta{font-size:10px;color:var(--muted)}
+.m-compat{font-size:9px;font-family:'Rajdhani',sans-serif;font-weight:700;padding:3px 8px;border-radius:8px;margin-left:auto;flex-shrink:0}
+.m-compat.full{background:rgba(0,217,126,.12);color:var(--ok)}
+.m-compat.part{background:rgba(255,214,0,.1);color:var(--warn)}
+.m-compat.no{background:rgba(90,90,122,.15);color:var(--muted)}
+
+/* ── BOTTOM NAV ── */
+.nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:430px;
+  background:rgba(8,8,16,.95);backdrop-filter:blur(20px);
+  border-top:1px solid var(--bd);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  padding:10px 0 18px;z-index:100;
+}
+.ni{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0}
+.ni-icon{font-size:20px;transition:.2s}
+.ni-lbl{font-size:9px;color:var(--muted);letter-spacing:.05em;transition:.2s}
+.ni.on .ni-lbl{color:var(--acc)}
+.ni.on .ni-icon{filter:drop-shadow(0 0 4px var(--acc))}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(10px);
+  background:var(--s2);border:1px solid var(--bd);border-radius:10px;
+  padding:10px 18px;font-size:12px;font-weight:500;
+  opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;z-index:300;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--ok);color:var(--ok)}
+.toast.warn{border-color:var(--warn);color:var(--warn)}
+.toast.err{border-color:var(--acc2);color:var(--acc2)}
+
+/* ── PROT OVERLAY ── */
+.prot-overlay{
+  position:fixed;inset:0;pointer-events:none;z-index:50;
+  border:3px solid var(--acc2);opacity:0;transition:.3s;
+}
+.prot-overlay.flash{opacity:1;animation:flash .4s ease forwards}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+.prot-banner{
+  position:fixed;top:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:430px;z-index:200;padding:0 14px;pointer-events:none;
+}
+.prot-alert{
+  margin-top:8px;background:var(--s1);border:1px solid var(--acc2);
+  border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;
+  opacity:0;transform:translateY(-8px);transition:.3s;pointer-events:auto;
+}
+.prot-alert.show{opacity:1;transform:translateY(0)}
+.pa-icon{font-size:20px;flex-shrink:0}
+.pa-body{flex:1}
+.pa-title{font-size:12px;font-weight:700;color:var(--acc2);margin-bottom:1px}
+.pa-sub{font-size:10px;color:var(--muted)}
+.pa-close{color:var(--muted);cursor:pointer;padding:4px 8px;font-size:16px}
+
+/* UTILS */
+.btn{
+  width:100%;padding:13px;border-radius:12px;border:none;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;transition:.15s;margin-top:10px;
+}
+.btn-acc{background:var(--acc);color:#000}
+.btn-acc:disabled{background:var(--dim);color:var(--muted);cursor:not-allowed}
+.btn-red{background:var(--acc2);color:#fff}
+.btn-ghost{background:var(--s2);color:var(--muted);border:1px solid var(--bd)}
+.divline{height:1px;background:var(--bd);margin:12px 0}
+.sec-label{
+  font-size:9px;text-transform:uppercase;letter-spacing:.18em;
+  color:var(--muted);margin-bottom:10px;display:block;
+}
+</style>
+</head>
+<body>
+
+<!-- ONBOARDING -->
+<div id="ob">
+  <div class="ob-ring">⚡</div>
+  <div class="ob-title">GL <b>CONTROL</b></div>
+  <p class="ob-sub">Elige tu patinete — la app se configura sola para él</p>
+  <div class="ob-chips" id="obChips">
+    <div class="ob-chip on" onclick="obFilter(this,'all')">Todos</div>
+    <div class="ob-chip" onclick="obFilter(this,'rockway')">Rockway</div>
+    <div class="ob-chip" onclick="obFilter(this,'speedway')">SpeedWay</div>
+    <div class="ob-chip" onclick="obFilter(this,'k')">Gama K</div>
+    <div class="ob-chip" onclick="obFilter(this,'z')">Gama Z</div>
+    <div class="ob-chip" onclick="obFilter(this,'crossover')">Crossover</div>
+  </div>
+  <div class="ob-list" id="obList"></div>
+  <button class="ob-btn ob-btn-p" id="obBtn" onclick="obDone()" disabled>Configurar app →</button>
+  <button class="ob-btn ob-btn-s" onclick="obSkip()">Omitir por ahora</button>
+</div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-logo">GL <b>CONTROL</b></div>
+  <div class="ble-pill" id="blePill" onclick="toggleBLE()">
+    <div class="ble-dot"></div>
+    <span id="bleLabel">Desconectado</span>
+  </div>
+</div>
+
+<!-- PROT OVERLAY -->
+<div class="prot-overlay" id="protOv"></div>
+<div class="prot-banner" id="protBanner"></div>
+
+<!-- PIN -->
+<div class="pin-screen" id="pinScreen">
+  <div class="pin-title-txt" id="pinTitle">PIN de seguridad</div>
+  <div id="pinSub" style="font-size:11px;color:var(--muted);text-align:center;max-width:220px;line-height:1.5;margin-top:-10px">Introduce tu PIN</div>
+  <div class="pin-dots"><div class="pd" id="pd0"></div><div class="pd" id="pd1"></div><div class="pd" id="pd2"></div><div class="pd" id="pd3"></div></div>
+  <div class="pin-grid">
+    <div class="pb" onclick="pp('1')">1</div><div class="pb" onclick="pp('2')">2</div><div class="pb" onclick="pp('3')">3</div>
+    <div class="pb" onclick="pp('4')">4</div><div class="pb" onclick="pp('5')">5</div><div class="pb" onclick="pp('6')">6</div>
+    <div class="pb" onclick="pp('7')">7</div><div class="pb" onclick="pp('8')">8</div><div class="pb" onclick="pp('9')">9</div>
+    <div class="pb empty"></div><div class="pb" onclick="pp('0')">0</div><div class="pb del" onclick="pdel()">⌫</div>
+  </div>
+  <div class="pin-cancel" onclick="closePin()">Cancelar</div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main">
+
+  <!-- ── HERO ── -->
+  <div class="hero">
+    <div class="pulse-ring">
+      <svg viewBox="0 0 180 180" width="180" height="180">
+        <circle class="ring-track" cx="90" cy="90" r="80"/>
+        <circle class="ring-arc" id="ringArc" cx="90" cy="90" r="80"/>
+      </svg>
+      <div class="ring-inner">
+        <div class="spd-num" id="spdNum">0</div>
+        <div class="spd-unit">km/h</div>
+      </div>
+    </div>
+    <div class="hero-status" id="heroStatus">Sin conexión</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stat-row">
+    <div class="stat"><div class="stat-v" id="sBat">—</div><div class="stat-l">Batería</div></div>
+    <div class="stat"><div class="stat-v" id="sDist">—</div><div class="stat-l">Distancia</div></div>
+    <div class="stat"><div class="stat-v" id="sRange">—</div><div class="stat-l">Rango est.</div></div>
+  </div>
+
+  <!-- ── VELOCIDAD ── -->
+  <div class="card open" id="cSpeed">
+    <div class="card-hdr" onclick="toggle('cSpeed')">
+      <div class="card-hdr-icon">⚡</div>
+      <div class="card-hdr-txt">
+        <div class="card-hdr-title">Velocidad máxima</div>
+        <div class="card-hdr-sub" id="speedSub">Límite: 25 km/h · Legal</div>
+      </div>
+      <div class="card-arrow">›</div>
+    </div>
+    <div class="card-body"><div class="card-inner">
+      <div class="lim-row">
+        <div class="lim-label">Límite configurado</div>
+        <div><span class="lim-val" id="limVal">25</span><span class="lim-unit">km/h</span></div>
+      </div>
+      <input type="range" id="limSlider" min="15" max="50" value="25"
+        oninput="onLim(this.value)">
+      <div class="range-note" id="limNote">✓ Velocidad legal DGT</div>
+      <div class="em-bar" id="emBar">⚠ Emergencia activa — límite forzado a 25 km/h</div>
+      <button class="btn btn-acc" id="applyBtn" onclick="applySpeed()" disabled>Aplicar al patinete</button>
+    </div></div>
+  </div>
+
+  <!-- ── MODOS ── -->
+  <div class="card" id="cModes">
+    <div class="card-hdr" onclick="toggle('cModes')">
+      <div class="card-hdr-icon">🎛️</div>
+      <div class="card-hdr-txt">
+        <div class="card-hdr-title">Modo de conducción</div>
+        <div class="card-hdr-sub" id="modeSub">Eco · 15 km/h</div>
+      </div>
+      <div class="card-arrow">›</div>
+    </div>
+    <div class="card-body"><div class="card-inner">
+      <div class="modes">
+        <div class="mode-btn on" id="mEco" data-mode="eco" style="--mode-c:var(--ok);--mode-r:0;--mode-g:217;--mode-b:126" onclick="setMode('eco')">
+          <div class="mode-icon">🌿</div><div class="mode-name">Eco</div><div class="mode-kmh">15 km/h</div>
+        </div>
+        <div class="mode-btn" id="mUrban" data-mode="urban" style="--mode-c:#00BFFF;--mode-r:0;--mode-g:191;--mode-b:255" onclick="setMode('urban')">
+          <div class="mode-icon">🏙️</div><div class="mode-name">Urbano</div><div class="mode-kmh">25 km/h</div>
+        </div>
+        <div class="mode-btn" id="mSport" data-mode="sport" style="--mode-c:var(--warn);--mode-r:255;--mode-g:214;--mode-b:0" onclick="setMode('sport')">
+          <div class="mode-icon">⚡</div><div class="mode-name">Sport</div><div class="mode-kmh">35 km/h</div>
+        </div>
+        <div class="mode-btn" id="mMax" data-mode="max" style="--mode-c:var(--acc2);--mode-r:255;--mode-g:51;--mode-b:85" onclick="setMode('max')">
+          <div class="mode-icon">🔥</div><div class="mode-name">MAX</div><div class="mode-kmh">50 km/h</div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ── AUTONOMÍA ── -->
+  <div class="card" id="cRange">
+    <div class="card-hdr" onclick="toggle('cRange')">
+      <div class="card-hdr-icon">🔋</div>
+      <div class="card-hdr-txt">
+        <div class="card-hdr-title">Autonomía</div>
+        <div class="card-hdr-sub" id="rangeSub">— km estimados</div>
+      </div>
+      <div class="card-arrow">›</div>
+    </div>
+    <div class="card-body"><div class="card-inner">
+      <div class="bat-row">
+        <div class="bat-label">Batería actual</div>
+        <div class="bat-val" id="batVal">100%</div>
+      </div>
+      <input type="range" id="batSlider" min="0" max="100" value="100"
+        oninput="document.getElementById('batVal').textContent=this.value+'%';calcRange()">
+      <div class="auto-big">
+        <div class="auto-km" id="autoKm">—</div>
+        <div class="auto-lbl">km con configuración actual</div>
+      </div>
+      <div class="auto-bar-wrap">
+        <div class="auto-bar-fill" id="autoBar" style="width:0%;background:var(--acc)"></div>
+      </div>
+      <div class="compare-row">
+        <div class="cmp"><div class="cmp-spd" style="color:var(--ok)">25 km/h</div><div class="cmp-km" id="km25">—</div></div>
+        <div class="cmp"><div class="cmp-spd" style="color:var(--warn)">35 km/h</div><div class="cmp-km" id="km35">—</div></div>
+        <div class="cmp"><div class="cmp-spd" style="color:var(--acc2)">50 km/h</div><div class="cmp-km" id="km50">—</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ── TEMPERATURA ── -->
+  <div class="card" id="cTemp">
+    <div class="card-hdr" onclick="toggle('cTemp')">
+      <div class="card-hdr-icon">🌡️</div>
+      <div class="card-hdr-txt">
+        <div class="card-hdr-title">Temperatura</div>
+        <div class="card-hdr-sub" id="tempSub">Esperando datos BLE</div>
+      </div>
+      <div class="card-arrow">›</div>
+    </div>
+    <div class="card-body"><div class="card-inner">
+      <div class="temp-grid">
+        <div class="temp-item">
+          <div class="temp-lbl">Motor</div>
+          <div class="temp-num" id="tM" style="color:var(--ok)">—°</div>
+          <div class="temp-bar-wrap"><div class="temp-bar-fill" id="bM" style="width:0%;background:var(--ok)"></div></div>
+          <div class="temp-flag" id="fM" style="color:var(--ok)">NORMAL</div>
+        </div>
+        <div class="temp-item">
+          <div class="temp-lbl">Batería</div>
+          <div class="temp-num" id="tB" style="color:var(--ok)">—°</div>
+          <div class="temp-bar-wrap"><div class="temp-bar-fill" id="bB" style="width:0%;background:var(--ok)"></div></div>
+          <div class="temp-flag" id="fB" style="color:var(--ok)">NORMAL</div>
+        </div>
+        <div class="temp-item">
+          <div class="temp-lbl">Controlador</div>
+          <div class="temp-num" id="tC" style="color:var(--ok)">—°</div>
+          <div class="temp-bar-wrap"><div class="temp-bar-fill" id="bC" style="width:0%;background:var(--ok)"></div></div>
+          <div class="temp-flag" id="fC" style="color:var(--ok)">NORMAL</div>
+        </div>
+        <div class="temp-item">
+          <div class="temp-lbl">Ambiente</div>
+          <div class="temp-num" id="tA" style="color:var(--muted)">—°</div>
+          <div class="temp-bar-wrap"><div class="temp-bar-fill" id="bA" style="width:0%;background:var(--muted)"></div></div>
+          <div class="temp-flag" id="fA" style="color:var(--muted)">—</div>
+        </div>
+      </div>
+      <div class="divline"></div>
+      <span class="sec-label">Umbrales certificados</span>
+      <div class="th-row">
+        <div class="th-head">
+          <div class="th-name">⚙️ Motor</div>
+          <div class="th-vals">Aviso <span class="th-warn" id="thMW">65°C</span> · Crítico <span class="th-crit" id="thMC">85°C</span></div>
+        </div>
+        <input type="range" class="sm" min="50" max="80" value="65" oninput="document.getElementById('thMW').textContent=this.value+'°C';thresholds.motor.warn=+this.value">
+        <input type="range" class="sm" min="70" max="100" value="85" oninput="document.getElementById('thMC').textContent=this.value+'°C';thresholds.motor.crit=+this.value">
+      </div>
+      <div class="th-row">
+        <div class="th-head">
+          <div class="th-name">🔋 Batería</div>
+          <div class="th-vals">Aviso <span class="th-warn" id="thBW">45°C</span> · Crítico <span class="th-crit" id="thBC">60°C</span></div>
+        </div>
+        <input type="range" class="sm" min="35" max="55" value="45" oninput="document.getElementById('thBW').textContent=this.value+'°C';thresholds.bat.warn=+this.value">
+        <input type="range" class="sm" min="50" max="65" value="60" oninput="document.getElementById('thBC').textContent=this.value+'°C';thresholds.bat.crit=+this.value">
+      </div>
+      <div class="th-row">
+        <div class="th-head">
+          <div class="th-name">🖥️ Controlador</div>
+          <div class="th-vals">Aviso <span class="th-warn" id="thCW">65°C</span> · Crítico <span class="th-crit" id="thCC">80°C</span></div>
+        </div>
+        <input type="range" class="sm" min="50" max="75" value="65" oninput="document.getElementById('thCW').textContent=this.value+'°C';thresholds.ctrl.warn=+this.value">
+        <input type="range" class="sm" min="70" max="90" value="80" oninput="document.getElementById('thCC').textContent=this.value+'°C';thresholds.ctrl.crit=+this.value">
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ── SEGURIDAD ── -->
+  <div class="card" id="cSec">
+    <div class="card-hdr" onclick="toggle('cSec')">
+      <div class="card-hdr-icon">🔒</div>
+      <div class="card-hdr-txt">
+        <div class="card-hdr-title">Seguridad</div>
+        <div class="card-hdr-sub" id="secSub">Desarmado</div>
+      </div>
+      <div class="card-arrow">›</div>
+    </div>
+    <div class="card-body"><div class="card-inner">
+      <div class="sec-big" id="secBig" onclick="toggleArm()">
+        <div class="sec-big-icon" id="secIcon">🔓</div>
+        <div class="sec-big-info">
+          <div class="sec-big-title" id="secTitle">Sin protección</div>
+          <div class="sec-big-sub" id="secSubTxt">Toca para armar</div>
+        </div>
+        <div class="sec-badge" id="secBadge">INACTIVO</div>
+      </div>
+
+      <div class="row-toggle">
+        <div><div class="rt-label">PIN de arranque</div><div class="rt-sub">Requerido para encender</div></div>
+        <div class="tog on" id="togPin" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="row-toggle">
+        <div>
+          <div class="rt-label">Claxon como alarma <span id="hornBadge" style="font-size:9px;padding:2px 7px;border-radius:8px;background:rgba(0,217,126,.12);color:var(--ok);margin-left:6px;font-family:Rajdhani,sans-serif;font-weight:700">CON CLAXON</span></div>
+          <div class="rt-sub" id="hornSub">Pitidos al detectar movimiento</div>
+        </div>
+        <div class="tog on" id="togHorn" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="row-toggle">
+        <div><div class="rt-label">Geovalla</div><div class="rt-sub">Alerta si sale del radio</div></div>
+        <div class="tog on" id="togGeo" onclick="this.classList.toggle('on')"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+        <button class="btn btn-ghost" style="margin:0" onclick="testHorn()">📯 Probar claxon</button>
+        <button class="btn btn-red" style="margin:0" onclick="testAlarm()">🚨 Probar alarma</button>
+      </div>
+      <button class="btn btn-ghost" style="font-size:12px" id="changePinBtn" onclick="showPin('change')">Cambiar PIN · ••••</button>
+
+      <div class="divline"></div>
+      <span class="sec-label">Historial GPS</span>
+      <div id="gpsLog">
+        <div class="gps-entry"><div class="gps-time">Ahora</div><div class="gps-ev">Zona segura<div class="gps-loc">41.4482°N 2.2478°E · Badalona</div></div><div class="gtag ok">OK</div></div>
+        <div class="gps-entry"><div class="gps-time">14:32</div><div class="gps-ev">Ruta finalizada<div class="gps-loc">41.4478°N 2.2461°E</div></div><div class="gtag ok">FIN</div></div>
+        <div class="gps-entry"><div class="gps-time">13:05</div><div class="gps-ev">Movimiento detectado<div class="gps-loc">41.4471°N 2.2455°E</div></div><div class="gtag mv">MOVI</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ── MODELO ── -->
+  <div class="card" id="cModel">
+    <div class="card-hdr" onclick="toggle('cModel')">
+      <div class="card-hdr-icon">🛵</div>
+      <div class="card-hdr-txt">
+        <div class="card-hdr-title">Modelo</div>
+        <div class="card-hdr-sub" id="modelSub">Rockway GL · 1600W</div>
+      </div>
+      <div class="card-arrow">›</div>
+    </div>
+    <div class="card-body"><div class="card-inner">
+      <div class="ob-chips" id="modelChips" style="margin-bottom:12px">
+        <div class="ob-chip on" onclick="mFilter(this,'all')">Todos</div>
+        <div class="ob-chip" onclick="mFilter(this,'rockway')">Rockway</div>
+        <div class="ob-chip" onclick="mFilter(this,'speedway')">SpeedWay</div>
+        <div class="ob-chip" onclick="mFilter(this,'k')">Gama K</div>
+        <div class="ob-chip" onclick="mFilter(this,'z')">Gama Z</div>
+        <div class="ob-chip" onclick="mFilter(this,'crossover')">Crossover</div>
+      </div>
+      <div class="model-list" id="modelList"></div>
+      <button class="btn btn-acc" id="modelApplyBtn" onclick="applyModel()" disabled>Configurar para este modelo</button>
+    </div></div>
+  </div>
+
+
+  <!-- ── BLE INSPECTOR ── -->
+  <div class="card" id="cBLE">
+    <div class="card-hdr" onclick="toggle('cBLE')">
+      <div class="card-hdr-icon">📡</div>
+      <div class="card-hdr-txt">
+        <div class="card-hdr-title">Inspector BLE</div>
+        <div class="card-hdr-sub" id="bleScanSub">Conecta para descubrir servicios</div>
+      </div>
+      <div class="card-arrow">›</div>
+    </div>
+    <div class="card-body"><div class="card-inner">
+
+      <!-- Estado de conexión técnica -->
+      <div id="bleConnState" style="background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <div id="bleConnDot" style="width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0"></div>
+          <div id="bleConnName" style="font-weight:600">Sin dispositivo</div>
+          <div id="bleConnRssi" style="font-size:10px;color:var(--muted);margin-left:auto"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;color:var(--muted)">
+          <div>TX: <span id="bleConnTx" style="color:var(--txt)">—</span></div>
+          <div>RX: <span id="bleConnRx" style="color:var(--txt)">—</span></div>
+          <div>Protocolo: <span id="bleConnProto" style="color:var(--txt)">—</span></div>
+          <div>Paquetes: <span id="bleConnPkts" style="color:var(--ok)">0</span></div>
+        </div>
+      </div>
+
+      <!-- Servicios descubiertos -->
+      <span class="sec-label">Servicios y características</span>
+      <div id="bleInspector" style="font-size:11px;color:var(--muted);padding:8px 0">
+        Conecta el patinete para ver sus servicios BLE.
+      </div>
+
+      <!-- Log de paquetes raw -->
+      <div class="divline"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span class="sec-label" style="margin:0">Paquetes en tiempo real</span>
+        <div style="display:flex;gap:6px">
+          <div style="font-size:9px;padding:2px 8px;border-radius:6px;background:rgba(0,217,126,.1);color:var(--ok);font-family:Rajdhani,sans-serif;font-weight:700">← RX patinete</div>
+          <div style="font-size:9px;padding:2px 8px;border-radius:6px;background:rgba(255,140,0,.1);color:var(--acc);font-family:Rajdhani,sans-serif;font-weight:700">→ TX app</div>
+        </div>
+      </div>
+      <div id="bleRawLog" style="font-size:10px;color:var(--muted);min-height:40px">
+        Sin paquetes aún.
+      </div>
+
+      <!-- UUID Manual mapper -->
+      <div class="divline"></div>
+      <span class="sec-label">Mapeo manual de UUID</span>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5">
+        Si conoces los UUID de tu patinete introdúcelos aquí para que la app los use directamente sin escanear.
+      </div>
+      <div style="margin-bottom:8px">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px">UUID Servicio principal</div>
+        <input id="manualSvc" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+          style="width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;color:var(--txt);font-size:11px;font-family:Rajdhani,sans-serif;outline:none">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <div>
+          <div style="font-size:10px;color:var(--ok);margin-bottom:4px">→ TX (app→patinete)</div>
+          <input id="manualTx" type="text" placeholder="UUID TX"
+            style="width:100%;background:var(--s2);border:1px solid rgba(0,217,126,.3);border-radius:8px;padding:9px 12px;color:var(--txt);font-size:11px;font-family:Rajdhani,sans-serif;outline:none">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--acc);margin-bottom:4px">← RX (patinete→app)</div>
+          <input id="manualRx" type="text" placeholder="UUID RX"
+            style="width:100%;background:var(--s2);border:1px solid rgba(255,140,0,.3);border-radius:8px;padding:9px 12px;color:var(--txt);font-size:11px;font-family:Rajdhani,sans-serif;outline:none">
+        </div>
+      </div>
+      <button class="btn btn-acc" style="margin:0" onclick="saveManualUUIDs()">Guardar y reconectar con estos UUID</button>
+
+      <!-- Protocolo detectado -->
+      <div class="divline"></div>
+      <span class="sec-label">Análisis de protocolo</span>
+      <div id="protoAnalysis" style="background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:12px;font-size:11px;color:var(--muted);line-height:1.6">
+        El analizador detectará automáticamente el protocolo cuando reciba paquetes del patinete.
+      </div>
+
+    </div></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- NAV -->
+<div class="nav">
+  <div class="ni on" id="n0" onclick="navTo(0)"><div class="ni-icon">⚡</div><div class="ni-lbl">Panel</div></div>
+  <div class="ni" id="n1" onclick="navTo(1)"><div class="ni-icon">🎛️</div><div class="ni-lbl">Modos</div></div>
+  <div class="ni" id="n2" onclick="navTo(2)"><div class="ni-icon">🔋</div><div class="ni-lbl">Autonomía</div></div>
+  <div class="ni" id="n3" onclick="navTo(3)"><div class="ni-icon">🔒</div><div class="ni-lbl">Seguridad</div></div>
+  <div class="ni" id="n4" onclick="navTo(4)"><div class="ni-icon">🛵</div><div class="ni-lbl">Modelo</div></div>
+  <div class="ni" id="n5" onclick="navTo(5)"><div class="ni-icon">📡</div><div class="ni-lbl">BLE</div></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// MODELS DATABASE
+// ══════════════════════════════════════════
+const MODELS=[
+  {id:'rockway-gl',   name:'Rockway GL',       family:'Rockway',  motorW:600, motorPeak:1600,batAh:13,batV:48,batWh:530, wh25:11.8,wh35:17.2,wh50:28.5,rangeMax:45, color:'#00BFFF',compat:'full', horn:true, tag:'rockway'},
+  {id:'rockway-gt',   name:'Rockway GT',        family:'Rockway',  motorW:800, motorPeak:1800,batAh:15,batV:48,batWh:612, wh25:12.5,wh35:18.4,wh50:31.2,rangeMax:60, color:'#00BFFF',compat:'full', horn:true, tag:'rockway'},
+  {id:'rockway-gts',  name:'Rockway GTS',       family:'Rockway',  motorW:1000,motorPeak:2000,batAh:20,batV:48,batWh:816, wh25:13.2,wh35:19.8,wh50:34.0,rangeMax:75, color:'#00BFFF',compat:'full', horn:true, tag:'rockway'},
+  {id:'rockway-proevo',name:'Rockway PRO EVO',  family:'Rockway',  motorW:800, motorPeak:1800,batAh:15,batV:48,batWh:612, wh25:12.2,wh35:18.0,wh50:30.5,rangeMax:60, color:'#00BFFF',compat:'full', horn:true, tag:'rockway'},
+  {id:'rockway-evo',  name:'Rockway EVO',       family:'Rockway',  motorW:500, motorPeak:800, batAh:13,batV:48,batWh:530, wh25:10.5,wh35:15.8,wh50:26.0,rangeMax:50, color:'#00BFFF',compat:'full', horn:true, tag:'rockway'},
+  {id:'speedway',     name:'SpeedWay',          family:'SpeedWay', motorW:600, motorPeak:1300,batAh:13,batV:48,batWh:530, wh25:11.2,wh35:16.8,wh50:27.5,rangeMax:50, color:'#FF8C00',compat:'full', horn:true, tag:'speedway'},
+  {id:'speedway-pro', name:'SpeedWay Pro',      family:'SpeedWay', motorW:800, motorPeak:1800,batAh:15,batV:48,batWh:612, wh25:12.0,wh35:18.2,wh50:30.8,rangeMax:60, color:'#FF8C00',compat:'full', horn:true, tag:'speedway'},
+  {id:'k2',           name:'K2',                family:'Gama K',   motorW:400, motorPeak:800, batAh:12,batV:36,batWh:367, wh25:8.8, wh35:13.2,wh50:22.0,rangeMax:45, color:'#00D97E',compat:'part', horn:true, tag:'k'},
+  {id:'k2-pro',       name:'K2 PRO',            family:'Gama K',   motorW:500, motorPeak:1000,batAh:13,batV:48,batWh:530, wh25:10.0,wh35:15.5,wh50:25.5,rangeMax:45, color:'#00D97E',compat:'part', horn:true, tag:'k'},
+  {id:'k2-pro-xl',    name:'K2 PRO XL',         family:'Gama K',   motorW:600, motorPeak:1200,batAh:15,batV:48,batWh:612, wh25:10.8,wh35:16.2,wh50:27.0,rangeMax:55, color:'#00D97E',compat:'part', horn:true, tag:'k'},
+  {id:'k5-pro',       name:'K5 PRO',            family:'Gama K',   motorW:1000,motorPeak:2000,batAh:15,batV:48,batWh:612, wh25:13.5,wh35:20.5,wh50:35.0,rangeMax:60, color:'#00D97E',compat:'part', horn:true, tag:'k'},
+  {id:'k5-pro-lr',    name:'K5 PRO LR',         family:'Gama K',   motorW:1000,motorPeak:2000,batAh:20,batV:48,batWh:816, wh25:13.5,wh35:20.5,wh50:35.0,rangeMax:75, color:'#00D97E',compat:'part', horn:true, tag:'k'},
+  {id:'z-one',        name:'Z-ONE',             family:'Gama Z',   motorW:350, motorPeak:800, batAh:8, batV:36,batWh:245, wh25:8.2, wh35:12.5,wh50:20.5,rangeMax:30, color:'#A855F7',compat:'part', horn:false,tag:'z'},
+  {id:'z-one-2',      name:'Z-ONE 2',           family:'Gama Z',   motorW:350, motorPeak:800, batAh:8, batV:36,batWh:245, wh25:8.2, wh35:12.5,wh50:20.5,rangeMax:30, color:'#A855F7',compat:'part', horn:false,tag:'z'},
+  {id:'z-pro',        name:'Z-PRO',             family:'Gama Z',   motorW:450, motorPeak:1000,batAh:10,batV:36,batWh:306, wh25:9.5, wh35:14.8,wh50:24.5,rangeMax:40, color:'#A855F7',compat:'part', horn:false,tag:'z'},
+  {id:'cx-dual',      name:'Crossover Dual',    family:'Crossover',motorW:1000,motorPeak:3200,batAh:15,batV:48,batWh:612, wh25:18.5,wh35:28.0,wh50:48.0,rangeMax:50, color:'#FF6B35',compat:'part', horn:true, tag:'crossover'},
+  {id:'cx-dualmax',   name:'Crossover Dual Max',family:'Crossover',motorW:1200,motorPeak:2800,batAh:18,batV:48,batWh:734, wh25:19.2,wh35:29.5,wh50:50.5,rangeMax:60, color:'#FF6B35',compat:'part', horn:true, tag:'crossover'},
+  {id:'cx-dualmax2',  name:'Crossover Dual Max 2',family:'Crossover',motorW:1200,motorPeak:2800,batAh:20,batV:48,batWh:816,wh25:19.2,wh35:29.5,wh50:50.5,rangeMax:75,color:'#FF6B35',compat:'part',horn:true, tag:'crossover'},
+  {id:'ziro',         name:'Ziro 2',            family:'Basic',    motorW:200, motorPeak:350, batAh:8.8,batV:36,batWh:269,wh25:7.5, wh35:null,wh50:null, rangeMax:30, color:'#60607A',compat:'incompat',horn:false,tag:''},
+  {id:'street',       name:'Street',            family:'Basic',    motorW:250, motorPeak:500, batAh:13.5,batV:36,batWh:413,wh25:9.0,wh35:null,wh50:null, rangeMax:55, color:'#60607A',compat:'incompat',horn:false,tag:''},
+];
+const compatLbl={full:'COMPATIBLE',part:'PARCIAL',incompat:'SIN SOPORTE'};
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let model   = MODELS[0]; // rockway-gl default
+let connected = false;
+let currentLimit = 25;
+let emergencyLimit = null;
+let activeMode = 'eco';
+let armed = false, alarmActive = false;
+// PIN: '0000' fábrica hasta que el usuario lo personalice
+let savedPin    = localStorage.getItem('gl_pin') || '0000';
+let pinIsFactory = !localStorage.getItem('gl_pin'); // true = nunca personalizado
+let pinBuf = '', pinMode = '', pinStep = ''; // step: 'factory'|'new'|'confirm'|'arm'|'change'
+let pinNewBuf = ''; // buffer para confirmar PIN nuevo
+let hornInterval = null;
+let eventCount = 0;
+const thresholds = {motor:{warn:65,crit:85},bat:{warn:45,crit:60},ctrl:{warn:65,crit:80}};
+const modeSpeeds = {eco:15,urban:25,sport:35,max:50};
+let obFilter_ = 'all', mFilter_ = 'all';
+let pendingModel = null;
+
+// ══════════════════════════════════════════
+// ONBOARDING
+// ══════════════════════════════════════════
+function obFilter(el,tag){
+  document.querySelectorAll('#obChips .ob-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on'); obFilter_=tag; renderOb();
+}
+function renderOb(){
+  const list=document.getElementById('obList');
+  const items=MODELS.filter(m=>obFilter_==='all'||m.tag===obFilter_);
+  list.innerHTML=items.map(m=>`
+    <div class="ob-item${m.id===model.id?' on':''}${m.compat==='incompat'?' incompat':''}"
+         onclick="${m.compat!=='incompat'?`obSel('${m.id}')`:''}" >
+      <div class="ob-dot" style="background:${m.color}"></div>
+      <div><div class="ob-iname">${m.name}</div><div class="ob-imeta">${m.motorPeak}W · ${m.batAh}Ah/${m.batV}V · ${m.rangeMax}km</div></div>
+      <div class="ob-icheck">${m.id===model.id?'✓':''}</div>
+    </div>`).join('');
+}
+let obSel_=null;
+function obSel(id){
+  obSel_=id; renderOb();
+  const m=MODELS.find(m=>m.id===id);
+  document.querySelectorAll('#obList .ob-item').forEach(el=>{el.classList.remove('on');if(el.querySelector('.ob-iname')?.textContent===m.name)el.classList.add('on')});
+  // re-render cleanly
+  const list=document.getElementById('obList');
+  const items=MODELS.filter(m=>obFilter_==='all'||m.tag===obFilter_);
+  list.innerHTML=items.map(x=>`
+    <div class="ob-item${x.id===id?' on':''}${x.compat==='incompat'?' incompat':''}"
+         onclick="${x.compat!=='incompat'?`obSel('${x.id}')`:''}" >
+      <div class="ob-dot" style="background:${x.color}"></div>
+      <div><div class="ob-iname">${x.name}</div><div class="ob-imeta">${x.motorPeak}W · ${x.batAh}Ah/${x.batV}V · ${x.rangeMax}km</div></div>
+      <div class="ob-icheck">${x.id===id?'✓':''}</div>
+    </div>`).join('');
+  document.getElementById('obBtn').disabled=false;
+}
+function obDone(){
+  if(obSel_){ model=MODELS.find(m=>m.id===obSel_); applyModel_(); localStorage.setItem('glmodel',obSel_); }
+  document.getElementById('ob').classList.add('gone');
+  toast(`App configurada para ${model.name}`,'ok');
+}
+function obSkip(){ document.getElementById('ob').classList.add('gone'); }
+
+// ══════════════════════════════════════════
+// APPLY MODEL CONFIG
+// ══════════════════════════════════════════
+function applyModel_(){
+  document.getElementById('modelSub').textContent=`${model.name} · ${model.motorPeak}W`;
+  updateHornUI();
+  calcRange();
+  renderModelList();
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION — scroll to card
+// ══════════════════════════════════════════
+const cardMap=['cSpeed','cModes','cRange','cSec','cModel','cBLE'];
+function navTo(i){
+  document.querySelectorAll('.ni').forEach((n,j)=>n.classList.toggle('on',j===i));
+  const card=document.getElementById(cardMap[i]);
+  if(card){
+    // open card
+    if(!card.classList.contains('open')) card.classList.add('open');
+    card.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+function toggle(id){
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ══════════════════════════════════════════
+// WEB BLUETOOTH — CONEXIÓN REAL
+// ══════════════════════════════════════════
+
+// Objeto BLE global
+let bleDevice = null;
+let bleServer = null;
+let bleTxChar = null;   // escritura → patinete
+let bleRxChar = null;   // lectura/notificaciones ← patinete
+
+// UUIDs confirmados con LightBlue — RockGL
+const BLE_SERVICE_UUID = '5443000b-0152-6f63-6b47-4cfffff7ffff';
+const BLE_TX_UUID      = '0000ffe1-0000-1000-8000-00805f9b34fb'; // Write
+const BLE_RX_UUID      = '0000ffe2-0000-1000-8000-00805f9b34fb'; // Notify
+
+async function toggleBLE(){
+  const pill = document.getElementById('blePill');
+  const lbl  = document.getElementById('bleLabel');
+
+  // ── DESCONECTAR ──
+  if(connected){
+    if(bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+    onDisconnected();
+    return;
+  }
+
+  // ── COMPROBAR SOPORTE ──
+  if(!navigator.bluetooth){
+    showBLEError('Tu navegador no soporta Web Bluetooth.<br>Usa <b>Chrome en Android</b> o <b>Chrome/Edge en escritorio</b>.');
+    return;
+  }
+
+  lbl.textContent = 'Buscando…';
+  pill.style.opacity = '0.6';
+
+  try {
+    // Escanea dispositivos BLE cercanos mostrando todos los servicios disponibles
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [
+        { name: 'RockGL' },
+        { namePrefix: 'Rock' },
+        { namePrefix: 'Smart' },
+        { services: [BLE_SERVICE_UUID] }
+      ],
+      optionalServices: [
+        BLE_SERVICE_UUID,
+        '0000180a-0000-1000-8000-00805f9b34fb', // Device Information
+      ]
+    });
+
+    bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+    lbl.textContent = 'Conectando…';
+
+    bleServer = await bleDevice.gatt.connect();
+
+    // ── CONECTAR DIRECTO CON UUIDs CONFIRMADOS ──
+    const svc = await bleServer.getPrimaryService(BLE_SERVICE_UUID);
+
+    // TX — escritura al patinete
+    bleTxChar = await svc.getCharacteristic(BLE_TX_UUID);
+
+    // RX — notificaciones del patinete
+    bleRxChar = await svc.getCharacteristic(BLE_RX_UUID);
+    await bleRxChar.startNotifications();
+    bleRxChar.addEventListener('characteristicvaluechanged', onBLENotify);
+
+    // También descubrimos el resto para el inspector
+    const allServices = await bleServer.getPrimaryServices();
+    logBLEDiscovery(allServices, bleDevice.name);
+    const paired = true;
+
+    // ── CONECTADO ──
+    connected = true;
+    pill.classList.add('on');
+    pill.style.opacity = '1';
+    lbl.textContent = bleDevice.name || model.name;
+    document.getElementById('applyBtn').disabled = false;
+    document.getElementById('heroStatus').textContent = `${bleDevice.name||model.name} · ${activeMode.toUpperCase()}`;
+
+    updateBLEInspector(services, bleDevice);
+
+    startPolling();
+
+    if(pinIsFactory){
+      showPin('factory');
+    } else {
+      toast(`✅ Conectado a ${bleDevice.name||model.name}`,'ok');
+    }
+
+  } catch(e){
+    pill.style.opacity = '1';
+    lbl.textContent = 'Desconectado';
+    if(e.name === 'NotFoundError') toast('Ningún dispositivo seleccionado','warn');
+    else if(e.name === 'SecurityError') showBLEError('Permiso Bluetooth denegado.<br>Activa Bluetooth y da permiso al navegador.');
+    else { toast('Error BLE: '+e.message,'err'); console.error(e); }
+  }
+}
+
+function onDisconnected(){
+  stopPolling();
+  connected = false;
+  bleRxChar = null; bleTxChar = null;
+  const pill = document.getElementById('blePill');
+  pill.classList.remove('on'); pill.style.opacity='1';
+  document.getElementById('bleLabel').textContent = 'Desconectado';
+  document.getElementById('applyBtn').disabled = true;
+  document.getElementById('heroStatus').textContent = 'Sin conexión';
+  document.getElementById('spdNum').textContent = '0';
+  setRing(0,50);
+  ['sBat','sDist','sRange'].forEach(id=>document.getElementById(id).textContent='—');
+  toast('Patinete desconectado','warn');
+}
+
+// ── RECIBIR DATOS DEL PATINETE ──
+function onBLENotify(event){
+  const dv = event.target.value;
+  const bytes = new Uint8Array(dv.buffer);
+  const hex = Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' ');
+
+  // Log en el inspector
+  logRawPacket(hex, 'rx');
+
+  // Intentar parsear con el protocolo conocido
+  parseBLEData(bytes);
+}
+
+// ── PARSEAR DATOS REALES — RockGL protocolo FFE1/FFE2 ──
+// Confirmado: servicio 5443000B, TX=FFE1, RX=FFE2
+// Paquete observado: 0x01 + 00*N → frame de estado
+// Enviamos polling cada 500ms para solicitar telemetría
+
+let pollInterval = null;
+
+function startPolling(){
+  // Enviar comando de solicitud de telemetría cada 500ms
+  // 0xAA 0x55 = header SmartCore invertido (común en HM-10 FFE)
+  // 0x01 = solicitar estado completo
+  pollInterval = setInterval(async () => {
+    await bleCmd(0xAA, 0x01); // polling de telemetría
+  }, 500);
+}
+function stopPolling(){
+  clearInterval(pollInterval);
+  pollInterval = null;
+}
+
+function parseBLEData(bytes){
+  try{
+    if(!bytes || bytes.length < 2) return;
+    const hex = Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' ');
+    logRawPacket(hex, 'rx');
+    analyzeProtocol(hex);
+
+    const b = bytes;
+    const cmd = b[0];
+
+    // ── Frame tipo 0x01 — estado general ──
+    // Estructura observada y común en SmartCore HM-10:
+    if(cmd === 0x01 && b.length >= 16){
+      const spd    = ((b[1]<<8)|b[2]) / 10;          // velocidad km/h ×10
+      const bat    = b[3];                             // batería %
+      const dist   = ((b[4]<<8)|b[5]);                // distancia total m
+      const trip   = ((b[6]<<8)|b[7]);                // distancia parcial m
+      const tMotor = b[8];                             // temp motor °C
+      const tBat   = b[9];                             // temp batería °C
+      const tCtrl  = b[10];                            // temp controlador °C
+      const mode   = b[11];                            // modo 0=eco 1=urban 2=sport 3=max
+      const flags  = b[12];                            // bit0=lock bit1=alarm bit2=light
+      const rpm    = ((b[13]<<8)|b[14]);               // RPM motor
+      setSpeed(spd);
+      setBatStat(bat, dist/1000);
+      document.getElementById('sDist').textContent = (dist/1000).toFixed(1)+'km';
+      if(tMotor>0) setTemp('M', tMotor);
+      if(tBat>0)   setTemp('B', tBat);
+      if(tCtrl>0)  setTemp('C', tCtrl);
+      checkProt(tMotor, tBat, tCtrl);
+      const modes=['eco','urban','sport','max'];
+      if(modes[mode] && modes[mode]!==activeMode) setMode(modes[mode]);
+      return;
+    }
+
+    // ── Frame tipo 0x02 — respuesta a comando ──
+    if(cmd === 0x02 && b.length >= 3){
+      const ack = b[1]; // 0x00=ok 0x01=error
+      const ref = b[2]; // comando al que responde
+      toast(ack===0 ? `✓ Comando ${ref.toString(16)} OK` : `✗ Error cmd ${ref.toString(16)}`
+            , ack===0?'ok':'err');
+      return;
+    }
+
+    // ── Frame corto — intentar interpretación directa ──
+    if(b.length >= 6 && b[0] !== 0x00){
+      const spd = ((b[1]<<8)|b[2]) / 10;
+      const bat = b[3];
+      if(spd >= 0 && spd < 80 && bat >= 0 && bat <= 100){
+        setSpeed(spd);
+        document.getElementById('sBat').textContent = bat+'%';
+      }
+    }
+
+  }catch(e){ console.warn('Parse error:',e); }
+}
+
+// ── ESCRIBIR AL PATINETE ──
+async function bleCmd(cmd, val){
+  if(!bleTxChar){ toast('Sin canal de escritura BLE','warn'); return; }
+  const cs = (cmd+val)&0xFF;
+  const payload = new Uint8Array([0x55,0xAA,cmd,val,cs]);
+  try{
+    await bleTxChar.writeValue(payload);
+    logRawPacket(Array.from(payload).map(b=>b.toString(16).padStart(2,'0')).join(' '),'tx');
+  } catch(e){ toast('Error al escribir: '+e.message,'err'); console.error(e); }
+}
+const bleSpeed = v => bleCmd(0x01, v);
+const bleMode  = v => bleCmd(0x02, v);
+const bleLock  = v => bleCmd(0x03, v?1:0);
+const bleHorn  = v => bleCmd(0x05, v);
+
+// ── BLE INSPECTOR ──
+// Muestra todos los servicios y características descubiertas
+let discoveredServices = [];
+function logBLEDiscovery(services, devName){
+  discoveredServices = services;
+  const panel = document.getElementById('bleInspector');
+  if(!panel) return;
+  panel.innerHTML = `<div style="color:var(--ok);font-weight:600;margin-bottom:8px">📡 ${devName||'Dispositivo'} — ${services.length} servicio(s)</div>`;
+  services.forEach(async svc => {
+    try {
+      const chars = await svc.getCharacteristics();
+      const svcDiv = document.createElement('div');
+      svcDiv.style.cssText='margin-bottom:10px;padding:10px;background:var(--s2);border-radius:8px;border:1px solid var(--bd)';
+      svcDiv.innerHTML=`<div style="font-family:Rajdhani,sans-serif;font-size:11px;color:var(--acc);margin-bottom:6px">SERVICIO: ${svc.uuid}</div>`;
+      chars.forEach(ch=>{
+        const props=Object.keys(ch.properties).filter(p=>ch.properties[p]).join(' · ');
+        const isRx=(ch.properties.notify||ch.properties.indicate)?'← RX':'';
+        const isTx=(ch.properties.write||ch.properties.writeWithoutResponse)?'→ TX':'';
+        const tag=isRx||isTx;
+        svcDiv.innerHTML+=`
+          <div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--bd)">
+            <div style="flex:1">
+              <div style="font-size:11px;font-family:Rajdhani,sans-serif;color:var(--txt)">${ch.uuid}</div>
+              <div style="font-size:9px;color:var(--muted)">${props}</div>
+            </div>
+            ${tag?`<div style="font-size:9px;font-family:Rajdhani,sans-serif;font-weight:700;padding:2px 7px;border-radius:6px;background:${isRx?'rgba(0,217,126,.12)':'rgba(255,140,0,.12)'};color:${isRx?'var(--ok)':'var(--acc)'}">${tag}</div>`:''}
+            <button onclick="mapChar('${ch.uuid}','${isRx?'rx':'tx'}')" style="font-size:9px;padding:3px 8px;border-radius:6px;background:var(--dim);border:none;color:var(--muted);cursor:pointer">Mapear</button>
+          </div>`;
+      });
+      panel.appendChild(svcDiv);
+    }catch(e){}
+  });
+}
+
+function mapChar(uuid, role){
+  toast(`UUID ${role.toUpperCase()} guardado: ${uuid.slice(0,8)}…`,'ok');
+  localStorage.setItem('gl_uuid_'+role, uuid);
+}
+
+let rxLog=[];
+function logRawPacket(hex, dir){
+  rxLog.unshift({hex, dir, t:new Date().toLocaleTimeString()});
+  if(rxLog.length>30) rxLog.pop();
+  const panel=document.getElementById('bleRawLog');
+  if(!panel) return;
+  panel.innerHTML=rxLog.slice(0,10).map(p=>`
+    <div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd);align-items:center">
+      <div style="font-size:9px;color:var(--muted);flex-shrink:0;width:50px">${p.t}</div>
+      <div style="font-size:9px;color:${p.dir==='rx'?'var(--ok)':'var(--acc)'};flex-shrink:0;width:18px">${p.dir==='rx'?'←':'→'}</div>
+      <div style="font-family:Rajdhani,sans-serif;font-size:11px;word-break:break-all;flex:1">${p.hex}</div>
+    </div>`).join('');
+}
+
+function updateBLEInspector(services, dev){
+  logBLEDiscovery(services, dev?.name);
+}
+
+function showBLEError(msg){
+  const lbl=document.getElementById('bleLabel');
+  lbl.textContent='Error BLE';
+  toast('Error de conexión','err');
+  const panel=document.getElementById('bleInspector');
+  if(panel) panel.innerHTML=`<div style="color:var(--acc2);font-size:12px;line-height:1.6">${msg}</div>`;
+}
+
+// ══════════════════════════════════════════
+// SPEED
+// ══════════════════════════════════════════
+function setSpeed(kmh){
+  document.getElementById('spdNum').textContent=Math.round(kmh);
+  const lim=emergencyLimit!==null?emergencyLimit:currentLimit;
+  setRing(kmh,Math.max(lim,50));
+}
+function setRing(v,max){
+  const arc=document.getElementById('ringArc');
+  const ratio=Math.min(v/max,1);
+  arc.style.strokeDashoffset=502-(502*ratio);
+  arc.style.stroke=v<=25?'var(--ok)':v<=35?'var(--warn)':'var(--acc2)';
+}
+function onLim(v){
+  document.getElementById('limVal').textContent=v;
+  const n=document.getElementById('limNote');
+  if(v<=25){n.textContent='✓ Velocidad legal DGT';n.style.color='var(--ok)';}
+  else if(v<=35){n.textContent='⚠ Por encima del límite legal';n.style.color='var(--warn)';}
+  else{n.textContent='⛔ Uso privado únicamente';n.style.color='var(--acc2)';}
+  document.getElementById('speedSub').textContent=`Límite: ${v} km/h`;
+  calcRange();
+}
+function applySpeed(){
+  if(!connected){toast('Conecta el patinete primero','warn');return;}
+  currentLimit=+document.getElementById('limSlider').value;
+  bleSpeed(currentLimit);
+  toast(`Límite enviado: ${currentLimit} km/h`,currentLimit>25?'warn':'ok');
+  document.getElementById('applyBtn').disabled=true;
+}
+
+// ══════════════════════════════════════════
+// MODES
+// ══════════════════════════════════════════
+function setMode(mode){
+  activeMode=mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  const spd=modeSpeeds[mode];
+  document.getElementById('limSlider').value=spd;
+  document.getElementById('limVal').textContent=spd;
+  document.getElementById('modeSub').textContent=`${mode.charAt(0).toUpperCase()+mode.slice(1)} · ${spd} km/h`;
+  document.getElementById('heroStatus').textContent=connected?`${model.name} · ${mode.toUpperCase()}`:'Sin conexión';
+  onLim(spd);
+  if(connected){ bleMode(['eco','urban','sport','max'].indexOf(mode)); toast(`Modo ${mode.toUpperCase()}`,'ok'); }
+}
+
+// ══════════════════════════════════════════
+// RANGE
+// ══════════════════════════════════════════
+function calcRange(){
+  if(!model||!model.wh25){return;}
+  const bat=+document.getElementById('batSlider').value/100;
+  const avail=model.batWh*bat;
+  const lim=emergencyLimit!==null?emergencyLimit:+document.getElementById('limSlider').value;
+  function whkm(kmh){
+    if(kmh<=25)return model.wh25;
+    if(kmh<=35)return model.wh25+(model.wh35-model.wh25)*((kmh-25)/10);
+    return model.wh35+(model.wh50-model.wh35)*((kmh-35)/15);
+  }
+  const wh=whkm(lim);
+  const km=Math.round(avail/wh);
+  document.getElementById('autoKm').textContent=km;
+  document.getElementById('sRange').textContent=km+'km';
+  document.getElementById('rangeSub').textContent=`${km} km estimados`;
+  const pct=Math.min((km/model.rangeMax)*100,100);
+  const bar=document.getElementById('autoBar');
+  bar.style.width=pct+'%';
+  bar.style.background=pct<20?'var(--acc2)':pct<40?'var(--warn)':'var(--ok)';
+  document.getElementById('km25').textContent=Math.round(avail/model.wh25);
+  document.getElementById('km35').textContent=model.wh35?Math.round(avail/model.wh35):'—';
+  document.getElementById('km50').textContent=model.wh50?Math.round(avail/model.wh50):'—';
+}
+
+// ══════════════════════════════════════════
+// TEMPERATURE
+// ══════════════════════════════════════════
+function setTemp(key,val){
+  const t=document.getElementById('t'+key);
+  const b=document.getElementById('b'+key);
+  const f=document.getElementById('f'+key);
+  const th=key==='M'?thresholds.motor:key==='B'?thresholds.bat:thresholds.ctrl;
+  const c=val>=th.crit?'var(--acc2)':val>=th.warn?'var(--warn)':'var(--ok)';
+  const s=val>=th.crit?'⚠ CRÍTICO':val>=th.warn?'CALIENTE':'NORMAL';
+  t.textContent=val+'°';t.style.color=c;
+  b.style.width=Math.min(val/100*100,100)+'%';b.style.background=c;
+  f.textContent=s;f.style.color=c;
+  const sub=document.getElementById('tempSub');
+  const allOk=['M','B','C'].every(k=>{const el=document.getElementById('t'+k);return el.textContent==='—°'||el.style.color==='var(--ok)';});
+  sub.textContent=allOk?'Todo normal':'⚠ Revisar temperatura';
+}
+function setBatStat(pct,dist){
+  const el=document.getElementById('sBat');
+  el.textContent=pct+'%';
+  el.style.color=pct<20?'var(--acc2)':pct<40?'var(--warn)':'var(--txt)';
+  document.getElementById('batSlider').value=pct;
+  document.getElementById('batVal').textContent=pct+'%';
+  document.getElementById('sDist').textContent=dist.toFixed(1)+'km';
+  calcRange();
+}
+
+// ══════════════════════════════════════════
+// PROTECTION ENGINE
+// ══════════════════════════════════════════
+function checkProt(tM,tB,tC){
+  const checks=[
+    {k:'M',v:tM,lbl:'Motor',   th:thresholds.motor},
+    {k:'B',v:tB,lbl:'Batería', th:thresholds.bat},
+    {k:'C',v:tC,lbl:'Controlador',th:thresholds.ctrl},
+  ];
+  let anyCrit=false,anyWarn=false;
+  checks.forEach(({k,v,lbl,th})=>{
+    if(v>=th.crit){
+      anyCrit=true;
+      if(emergencyLimit===null||emergencyLimit>25){
+        emergencyLimit=25;
+        setEmgSlider(25);
+        showEmgBar(true,`${lbl} crítico — límite forzado a 25 km/h`);
+        flashProt();
+        protAlert(`🚨 ${lbl} ${v}°C — Crítico`,`Límite a 25 km/h · Bloqueo en 3s`);
+        setMode('eco');
+        if(model.horn) startHornAlarm();
+        setTimeout(()=>{bleLock(true);toast('🔒 Patinete bloqueado','err');stopHornAlarm();},3000);
+        addProtLog(lbl,v,'crit');
+      }
+    } else if(v>=th.warn){
+      anyWarn=true;
+      if(emergencyLimit===null||emergencyLimit>25){
+        emergencyLimit=25;
+        setEmgSlider(25);
+        showEmgBar(false,`${lbl} caliente — límite reducido a 25 km/h`);
+        protAlert(`⚠️ ${lbl} ${v}°C`,`Velocidad limitada a 25 km/h`);
+        if(activeMode==='sport'||activeMode==='max') setMode('urban');
+        addProtLog(lbl,v,'warn');
+        toast(`⚠ ${lbl} caliente`,'warn');
+      }
+    }
+  });
+  if(!anyCrit&&!anyWarn&&emergencyLimit!==null){
+    emergencyLimit=null;
+    setEmgSlider(currentLimit);
+    showEmgBar(false,null);
+    toast(`✅ Temperatura normal — límite restaurado`,'ok');
+  }
+}
+function setEmgSlider(v){
+  document.getElementById('limSlider').value=v;
+  document.getElementById('limVal').textContent=v;
+  onLim(v); calcRange();
+}
+function showEmgBar(crit,msg){
+  const bar=document.getElementById('emBar');
+  if(!msg){bar.classList.remove('show');return;}
+  bar.textContent=(crit?'🚨 ':'⚠ ')+msg;
+  bar.style.borderColor=crit?'var(--acc2)':'var(--warn)';
+  bar.style.color=crit?'var(--acc2)':'var(--warn)';
+  bar.classList.add('show');
+}
+function flashProt(){
+  const ov=document.getElementById('protOv');
+  ov.classList.add('flash');
+  setTimeout(()=>ov.classList.remove('flash'),500);
+}
+function protAlert(title,sub){
+  const id='pa'+Date.now();
+  const b=document.getElementById('protBanner');
+  b.insertAdjacentHTML('beforeend',`
+    <div class="prot-alert" id="${id}">
+      <div class="pa-icon">🚨</div>
+      <div class="pa-body"><div class="pa-title">${title}</div><div class="pa-sub">${sub}</div></div>
+      <div class="pa-close" onclick="document.getElementById('${id}').remove()">✕</div>
+    </div>`);
+  setTimeout(()=>document.getElementById(id)?.classList.add('show'),50);
+  setTimeout(()=>{document.getElementById(id)?.classList.remove('show');setTimeout(()=>document.getElementById(id)?.remove(),400);},7000);
+}
+function addProtLog(lbl,val,sev){
+  eventCount++;
+  const now=new Date();
+  const t=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+  const log=document.getElementById('gpsLog');
+  log.insertAdjacentHTML('afterbegin',`
+    <div class="gps-entry">
+      <div class="gps-time">${t}</div>
+      <div class="gps-ev">${lbl} ${val}°C<div class="gps-loc">${sev==='crit'?'Bloqueo automático':'Velocidad reducida'}</div></div>
+      <div class="gtag ${sev==='crit'?'al':'mv'}">${sev==='crit'?'CRIT':'AVISO'}</div>
+    </div>`);
+}
+
+// ══════════════════════════════════════════
+// SECURITY
+// ══════════════════════════════════════════
+function toggleArm(){
+  if(!armed) showPin('arm');
+  else{ armed=false;alarmActive=false;updateSecUI();toast('Seguridad desarmada','warn'); }
+}
+function updateSecUI(){
+  const big=document.getElementById('secBig');
+  const icon=document.getElementById('secIcon');
+  const title=document.getElementById('secTitle');
+  const sub=document.getElementById('secSubTxt');
+  const badge=document.getElementById('secBadge');
+  const secSub=document.getElementById('secSub');
+  if(alarmActive){
+    big.className='sec-big alarm';icon.textContent='🚨';
+    title.textContent='¡Alarma activa!';sub.textContent='Toca para desactivar';
+    badge.className='sec-badge alarm';badge.textContent='ALARMA';
+    secSub.textContent='⚠ Alarma activa';
+  } else if(armed){
+    big.className='sec-big armed';icon.textContent='🔒';
+    title.textContent='Protección activa';sub.textContent='Toca para desarmar';
+    badge.className='sec-badge ok';badge.textContent='ARMADO';
+    secSub.textContent='Armado';
+  } else {
+    big.className='sec-big';icon.textContent='🔓';
+    title.textContent='Sin protección';sub.textContent='Toca para armar';
+    badge.className='sec-badge';badge.textContent='INACTIVO';
+    secSub.textContent='Desarmado';
+  }
+}
+
+// Horn
+function startHornAlarm(){
+  if(!model.horn)return;
+  let t=0;
+  hornInterval=setInterval(()=>{bleHorn(t%2===0?1:0);t++;if(t>20)stopHornAlarm();},500);
+  bleHorn(3);
+}
+function stopHornAlarm(){clearInterval(hornInterval);hornInterval=null;bleHorn(0);}
+function testHorn(){
+  if(!connected){toast('Conecta el patinete primero','warn');return;}
+  if(!model.horn){toast('Este modelo no tiene claxon','warn');return;}
+  bleHorn(1);toast('📯 Claxon','ok');setTimeout(()=>bleHorn(0),800);
+}
+function updatePinBtn(){
+  const lbl = pinIsFactory ? 'PIN de fábrica activo — toca para personalizar' : 'Cambiar PIN · ••••';
+  const btn = document.getElementById('changePinBtn');
+  if(btn) btn.textContent = lbl;
+}
+function testAlarm(){
+  if(!connected){toast('Conecta el patinete primero','warn');return;}
+  alarmActive=true;armed=true;updateSecUI();
+  if(model.horn){startHornAlarm();toast('🚨 Alarma + claxon activos','err');}
+  else toast('🚨 Alerta visual (sin claxon)','warn');
+  setTimeout(()=>{alarmActive=false;stopHornAlarm();updateSecUI();toast('Alarma detenida','warn');},5000);
+}
+function updateHornUI(){
+  const badge=document.getElementById('hornBadge');
+  const sub=document.getElementById('hornSub');
+  if(model.horn){
+    badge.textContent='CON CLAXON';badge.style.color='var(--ok)';badge.style.background='rgba(0,217,126,.12)';
+    sub.textContent='Pitidos al detectar movimiento';
+  } else {
+    badge.textContent='SIN CLAXON';badge.style.color='var(--muted)';badge.style.background='rgba(90,90,122,.15)';
+    sub.textContent='Solo alerta visual en app';
+  }
+}
+
+// ── PIN SYSTEM ──
+function showPin(mode){
+  pinStep = mode; pinBuf = ''; pinNewBuf = '';
+  const titles = {
+    factory : 'PIN de fábrica: 0000',
+    new     : 'Elige tu PIN personal',
+    confirm : 'Confirma tu PIN',
+    arm     : 'Introduce tu PIN',
+    change  : 'PIN actual',
+  };
+  const subs = {
+    factory : 'Introduce 0000 para continuar',
+    new     : 'Elige 4 dígitos que recuerdes',
+    confirm : 'Repite el PIN para confirmar',
+    arm     : 'Requerido para armar',
+    change  : 'Introduce tu PIN actual primero',
+  };
+  document.getElementById('pinTitle').textContent = titles[mode] || 'PIN';
+  document.getElementById('pinSub').textContent   = subs[mode]  || '';
+  document.getElementById('pinScreen').classList.add('show');
+  renderPinDots();
+}
+function closePin(){
+  document.getElementById('pinScreen').classList.remove('show');
+  pinBuf = ''; pinNewBuf = '';
+}
+function pp(d){
+  if(pinBuf.length >= 4) return;
+  pinBuf += d; renderPinDots();
+  if(pinBuf.length === 4) setTimeout(validatePin, 180);
+}
+function pdel(){ pinBuf = pinBuf.slice(0,-1); renderPinDots(); }
+function renderPinDots(err=false){
+  for(let i=0;i<4;i++){
+    const el=document.getElementById('pd'+i);
+    el.className='pd'+(i<pinBuf.length?(err?' e':' f'):'');
+  }
+}
+function validatePin(){
+  // PASO 1: PIN de fábrica
+  if(pinStep === 'factory'){
+    if(pinBuf === '0000'){
+      pinBuf = '';
+      pinStep = 'new';
+      document.getElementById('pinTitle').textContent = 'Crea tu PIN personal';
+      document.getElementById('pinSub').textContent   = 'Elige 4 dígitos — se guardará para siempre';
+      renderPinDots();
+    } else {
+      renderPinDots(true);
+      setTimeout(()=>{ pinBuf=''; renderPinDots(); },600);
+      toast('PIN incorrecto — fábrica: 0000','err');
+    }
+    return;
+  }
+
+  // PASO 2: elegir PIN nuevo
+  if(pinStep === 'new'){
+    if(pinBuf.length < 4) return;
+    pinNewBuf = pinBuf; pinBuf = '';
+    pinStep = 'confirm';
+    document.getElementById('pinTitle').textContent = 'Confirma tu PIN';
+    document.getElementById('pinSub').textContent   = 'Repite los 4 dígitos';
+    renderPinDots();
+    return;
+  }
+
+  // PASO 3: confirmar PIN nuevo
+  if(pinStep === 'confirm'){
+    if(pinBuf === pinNewBuf){
+      savedPin = pinBuf;
+      pinIsFactory = false;
+      localStorage.setItem('gl_pin', savedPin);
+      closePin();
+      updatePinBtn();
+      toast('✅ PIN guardado correctamente','ok');
+      if(!armed){ armed=true; updateSecUI(); toast('Seguridad armada','ok'); }
+    } else {
+      renderPinDots(true);
+      setTimeout(()=>{ pinBuf=''; pinNewBuf=''; pinStep='new';
+        document.getElementById('pinTitle').textContent='Crea tu PIN personal';
+        document.getElementById('pinSub').textContent='Los PINs no coinciden — inténtalo de nuevo';
+        renderPinDots();
+      },700);
+      toast('Los PINs no coinciden','err');
+    }
+    return;
+  }
+
+  // ARM: verificar PIN guardado
+  if(pinStep === 'arm'){
+    if(pinBuf === savedPin){
+      armed=true; updateSecUI(); closePin(); toast('Seguridad armada','ok');
+    } else {
+      renderPinDots(true);
+      setTimeout(()=>{ pinBuf=''; renderPinDots(); },600);
+      toast('PIN incorrecto','err');
+    }
+    return;
+  }
+
+  // CHANGE: verificar actual → pedir nuevo
+  if(pinStep === 'change'){
+    if(pinBuf === savedPin){
+      pinBuf = ''; pinStep = 'new';
+      document.getElementById('pinTitle').textContent = 'Nuevo PIN';
+      document.getElementById('pinSub').textContent   = 'Elige 4 dígitos nuevos';
+      renderPinDots();
+    } else {
+      renderPinDots(true);
+      setTimeout(()=>{ pinBuf=''; renderPinDots(); },600);
+      toast('PIN incorrecto','err');
+    }
+    return;
+  }
+}
+
+// ══════════════════════════════════════════
+// MODEL SELECTOR (in-app)
+// ══════════════════════════════════════════
+function mFilter(el,tag){
+  document.querySelectorAll('#modelChips .ob-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');mFilter_=tag;renderModelList();
+}
+function renderModelList(){
+  const list=document.getElementById('modelList');
+  const items=MODELS.filter(m=>mFilter_==='all'||m.tag===mFilter_);
+  list.innerHTML=items.map(m=>`
+    <div class="model-item${m.id===pendingModel?.id?' on':''}${m.compat==='incompat'?' incompat':''}"
+         onclick="${m.compat!=='incompat'?`pickModel('${m.id}')`:''}" >
+      <div class="m-bar" style="background:${m.color}"></div>
+      <div><div class="m-name">${m.name}</div><div class="m-meta">${m.motorPeak}W · ${m.batAh}Ah/${m.batV}V · ${m.rangeMax}km</div></div>
+      <div class="m-compat ${m.compat==='full'?'full':m.compat==='part'?'part':'no'}">${compatLbl[m.compat]}</div>
+    </div>`).join('');
+}
+function pickModel(id){
+  pendingModel=MODELS.find(m=>m.id===id);
+  renderModelList();
+  document.getElementById('modelApplyBtn').disabled=false;
+}
+function applyModel(){
+  if(!pendingModel)return;
+  model=pendingModel;pendingModel=null;
+  localStorage.setItem('glmodel',model.id);
+  applyModel_();
+  document.getElementById('modelApplyBtn').disabled=true;
+  renderModelList();
+  toast(`Configurado para ${model.name}`,'ok');
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+(function init(){
+  renderOb();
+  const saved=localStorage.getItem('glmodel');
+  if(saved){
+    const m=MODELS.find(x=>x.id===saved);
+    if(m){model=m;document.getElementById('ob').classList.add('gone');}
+  }
+  applyModel_();
+  calcRange();
+  updateSecUI();
+  setRing(0,50);
+  updatePinBtn();
+  // Pre-rellenar inspector con UUIDs confirmados del RockGL
+  const mSvc = document.getElementById('manualSvc');
+  const mTx  = document.getElementById('manualTx');
+  const mRx  = document.getElementById('manualRx');
+  if(mSvc && !mSvc.value) mSvc.value = '5443000b-0152-6f63-6b47-4cfffff7ffff';
+  if(mTx  && !mTx.value)  mTx.value  = '0000ffe1-0000-1000-8000-00805f9b34fb';
+  if(mRx  && !mRx.value)  mRx.value  = '0000ffe2-0000-1000-8000-00805f9b34fb';
+})();
+
+// ══════════════════════════════════════════
+// BLE INSPECTOR HELPERS
+// ══════════════════════════════════════════
+let pktCount = 0;
+
+// Actualiza panel de estado técnico BLE
+function updateBLEStatePanel(){
+  const dot   = document.getElementById('bleConnDot');
+  const name  = document.getElementById('bleConnName');
+  const tx    = document.getElementById('bleConnTx');
+  const rx    = document.getElementById('bleConnRx');
+  const proto = document.getElementById('bleConnProto');
+  const pkts  = document.getElementById('bleConnPkts');
+  const sub   = document.getElementById('bleScanSub');
+  if(!dot) return;
+  if(connected && bleDevice){
+    dot.style.background = 'var(--ok)';
+    dot.style.boxShadow  = '0 0 6px var(--ok)';
+    name.textContent = bleDevice.name || 'Dispositivo sin nombre';
+    tx.textContent   = bleTxChar ? bleTxChar.uuid.slice(0,8)+'…' : '—';
+    rx.textContent   = bleRxChar ? bleRxChar.uuid.slice(0,8)+'…' : '—';
+    proto.textContent= detectProtocol();
+    sub.textContent  = `Conectado · ${services_count} servicio(s)`;
+  } else {
+    dot.style.background = 'var(--muted)';
+    dot.style.boxShadow  = 'none';
+    name.textContent = 'Sin dispositivo';
+    tx.textContent = rx.textContent = proto.textContent = '—';
+    sub.textContent = 'Conecta para descubrir servicios';
+  }
+  if(pkts) pkts.textContent = pktCount;
+}
+
+let services_count = 0;
+
+// Sobreescribe logBLEDiscovery para actualizar el contador
+const _origLogBLEDiscovery = logBLEDiscovery;
+logBLEDiscovery = function(services, devName){
+  services_count = services.length;
+  _origLogBLEDiscovery(services, devName);
+  updateBLEStatePanel();
+};
+
+// Sobreescribe logRawPacket para contar paquetes y analizar protocolo
+const _origLogRaw = logRawPacket;
+logRawPacket = function(hex, dir){
+  if(dir==='rx') pktCount++;
+  _origLogRaw(hex, dir);
+  updateBLEStatePanel();
+  if(dir==='rx') analyzeProtocol(hex);
+};
+
+// Detecta protocolo basándose en UUID encontrados
+function detectProtocol(){
+  if(!bleTxChar && !bleRxChar) return 'Desconocido';
+  const uuid = (bleRxChar||bleTxChar).uuid;
+  if(uuid.includes('ffe')) return 'SmartCore HM-10';
+  if(uuid.includes('fff')) return 'SmartCore Alt';
+  if(uuid.includes('6e40')) return 'Nordic UART';
+  if(uuid.includes('ff00')) return 'SmartGyro Core';
+  if(uuid.includes('a002')) return 'SmartCore Advanced';
+  return 'Desconocido — revisar';
+}
+
+// Analizador automático de protocolo
+let protoSamples = [];
+function analyzeProtocol(hex){
+  const bytes = hex.replace(/\s/g,'').match(/.{2}/g)||[];
+  protoSamples.push(bytes);
+  if(protoSamples.length > 10) protoSamples.shift();
+  const panel = document.getElementById('protoAnalysis');
+  if(!panel || protoSamples.length < 2) return;
+
+  const len = bytes.length;
+  const hasHeader = protoSamples.every(s=>s[0]==='55'&&s[1]==='aa');
+  const consistent = protoSamples.every(s=>s.length===len);
+
+  let analysis = `<span style="color:var(--txt);font-weight:600">Análisis de ${protoSamples.length} paquetes</span><br><br>`;
+  analysis += `Longitud: <span style="color:var(--acc)">${len} bytes</span> ${consistent?'(consistente)':'(variable)'}<br>`;
+  analysis += `Header 55 AA: <span style="color:${hasHeader?'var(--ok)':'var(--muted)'}">${hasHeader?'✓ Detectado (SmartCore)':'No detectado'}</span><br>`;
+
+  if(hasHeader && len >= 5){
+    analysis += `<br><span style="color:var(--ok);font-weight:600">✓ Protocolo SmartCore confirmado</span><br>`;
+    analysis += `CMD byte[2]: <span style="color:var(--acc)">0x${bytes[2]}</span><br>`;
+    analysis += `<br>Sugerencia de mapeo:<br>`;
+    analysis += `<span style="color:var(--muted)">byte[3-4] → velocidad (×0.1 km/h)<br>`;
+    analysis += `byte[5] → batería (%)<br>`;
+    analysis += `byte[6-7] → distancia (×0.001 km)<br>`;
+    analysis += `byte[8] → temp motor (°C)<br>`;
+    analysis += `byte[9] → temp batería (°C)</span>`;
+  } else if(len >= 6){
+    analysis += `<br>Protocolo no estándar — posible raw frame.<br>`;
+    analysis += `Bytes: <span style="color:var(--acc);font-family:Rajdhani,sans-serif">${bytes.slice(0,8).join(' ')}${len>8?'…':''}</span>`;
+  }
+
+  panel.innerHTML = analysis;
+}
+
+// Guardar UUID manuales y reconectar
+async function saveManualUUIDs(){
+  const svc = document.getElementById('manualSvc').value.trim();
+  const tx  = document.getElementById('manualTx').value.trim();
+  const rx  = document.getElementById('manualRx').value.trim();
+  if(!svc && !tx && !rx){ toast('Introduce al menos un UUID','warn'); return; }
+  if(svc) localStorage.setItem('gl_uuid_svc', svc);
+  if(tx)  localStorage.setItem('gl_uuid_tx',  tx);
+  if(rx)  localStorage.setItem('gl_uuid_rx',  rx);
+  toast('UUID guardados — reconecta para aplicarlos','ok');
+  // Si ya hay conexión, intentar usar los nuevos UUIDs inmediatamente
+  if(connected && bleServer){
+    try {
+      if(rx){
+        const svcObj = await bleServer.getPrimaryService(svc||rx);
+        const rxChar = await svcObj.getCharacteristic(rx);
+        bleRxChar = rxChar;
+        await rxChar.startNotifications();
+        rxChar.addEventListener('characteristicvaluechanged', onBLENotify);
+        toast('RX remapeado correctamente','ok');
+      }
+      if(tx){
+        const svcObj = await bleServer.getPrimaryService(svc||tx);
+        bleTxChar = await svcObj.getCharacteristic(tx);
+        toast('TX remapeado correctamente','ok');
+      }
+      updateBLEStatePanel();
+    } catch(e){ toast('Error al remap: '+e.message,'err'); }
+  }
+}
+
+// Cargar UUID guardados al inicio
+(function loadSavedUUIDs(){
+  const tx = localStorage.getItem('gl_uuid_tx');
+  const rx = localStorage.getItem('gl_uuid_rx');
+  const svc= localStorage.getItem('gl_uuid_svc');
+  if(tx)  document.getElementById('manualTx') && (document.getElementById('manualTx').value=tx);
+  if(rx)  document.getElementById('manualRx') && (document.getElementById('manualRx').value=rx);
+  if(svc) document.getElementById('manualSvc')&& (document.getElementById('manualSvc').value=svc);
+})();
+
+</script>
+</body>
+</html>
